@@ -1,0 +1,31 @@
+name: Tenger listing cards
+on:
+  # OFF until Margad approves (Jad, 2026-12-18). To turn on the 4-hour refresh, uncomment:
+  # schedule:
+  #   - cron: "17 */4 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: cards, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get install -y fonts-liberation && pip install pillow
+      - run: python3 build.py site "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+      - name: Save cards and cache
+        run: |
+          git config user.name "tenger-cards-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add site
+          git diff --cached --quiet || git commit -m "Refresh listing cards $(date -u +%F' '%H:%M)"
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - uses: actions/deploy-pages@v4
